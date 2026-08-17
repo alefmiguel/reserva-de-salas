@@ -1,0 +1,2147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SRS · Reserva de Salas — PROGRAD/UFAL</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+    /* Direção: sinalização de campus / planta baixa técnica.
+   O sistema navega fisicamente por bloco → sala → data → horário,
+   então a identidade visual toma emprestado o vocabulário de plantas
+   arquitetônicas e placas de porta em latão — não o gov.br genérico. */
+    :root {
+      --blueprint: #17324E;
+      --blueprint-2: #234A6E;
+      --blueprint-3: #5C7B96;
+      --paper: #F2F3EC;
+      --paper-2: #E6E8DD;
+      --card: #FFFFFF;
+      --brass: #B08A3F;
+      --brass-dark: #8C6C2E;
+      --brass-bg: #F1E6CB;
+      --green: #2F6B4F;
+      --green-bg: #E1EFE6;
+      --red: #A83B33;
+      --red-bg: #F5E1DE;
+      --amber: #AD7420;
+      --amber-bg: #F3E6CB;
+      --ink: #1A2130;
+      --ink-soft: #5B6473;
+      --line: #D7DAD0;
+      --line-strong: #C2C6B9;
+      --radius: 2px;
+      --serif: 'Fraunces', Georgia, serif;
+      --sans: 'Inter', system-ui, sans-serif;
+      --mono: 'IBM Plex Mono', monospace;
+      /* aliases de compatibilidade com HTML gerado dinamicamente */
+      --navy: var(--blueprint);
+      --navy-2: var(--blueprint-2);
+      --slate: var(--blueprint-3);
+      --gold: var(--brass);
+      --gold-dark: var(--brass-dark);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(rgba(23, 50, 78, .05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(23, 50, 78, .05) 1px, transparent 1px);
+      background-size: 26px 26px;
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    a {
+      color: var(--blueprint-2);
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--brass-dark);
+      outline-offset: 2px;
+    }
+
+    /* ---------- Institutional header ---------- */
+    .gov-bar {
+      background: #0F2135;
+      color: #C7CFD8;
+      font-size: 12px;
+      padding: 6px 24px;
+      display: flex;
+      justify-content: space-between;
+      letter-spacing: .03em;
+    }
+
+    .gov-bar span.dim {
+      opacity: .7;
+    }
+
+    header.site {
+      background: var(--blueprint);
+      color: #fff;
+      padding: 24px 24px 0 24px;
+      position: relative;
+    }
+
+    .site-head-row {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+      padding-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand-mark {
+      width: 48px;
+      height: 48px;
+      border: 1.5px solid var(--brass);
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      font-family: var(--mono);
+      font-weight: 600;
+      font-size: 12.5px;
+      letter-spacing: .03em;
+      color: var(--brass);
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, .03);
+    }
+
+    .brand-mark::before,
+    .brand-mark::after {
+      content: '';
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--brass);
+      top: 4px;
+      opacity: .85;
+    }
+
+    .brand-mark::before {
+      left: 4px;
+    }
+
+    .brand-mark::after {
+      right: 4px;
+    }
+
+    .brand-text .eyebrow {
+      font-size: 11px;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: #9FB0C4;
+      margin: 0 0 3px;
+      font-weight: 600;
+    }
+
+    .brand-text h1 {
+      font-family: var(--serif);
+      font-weight: 600;
+      font-size: 25px;
+      margin: 0;
+      letter-spacing: .01em;
+    }
+
+    .ruler {
+      max-width: 1180px;
+      margin: 0 auto;
+      height: 8px;
+      background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .22) 0 1px, transparent 1px 12px);
+      opacity: .5;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 2px;
+    }
+
+    .btn-header {
+      background: transparent;
+      border: 1.5px solid rgba(255, 255, 255, .45);
+      color: #fff;
+    }
+
+    .btn-header:hover {
+      background: rgba(255, 255, 255, .14);
+      border-color: #fff;
+    }
+
+    .btn-header-solid {
+      background: #fff;
+      border: 1.5px solid #fff;
+      color: var(--blueprint);
+    }
+
+    .btn-header-solid:hover {
+      background: #F2F3EC;
+      border-color: #F2F3EC;
+      color: var(--blueprint-2);
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      background: transparent;
+      border: 1.5px solid rgba(255, 255, 255, .45);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mobile-menu-btn:hover {
+      background: rgba(255, 255, 255, .14);
+      border-color: #fff;
+    }
+
+    @media (max-width:768px) {
+      .site-head-row {
+        align-items: center;
+      }
+
+      .mobile-menu-btn {
+        display: inline-flex;
+        margin-left: auto;
+      }
+
+      .header-actions {
+        display: none;
+        width: 100%;
+        flex-direction: column;
+        gap: 8px;
+        padding-top: 14px;
+      }
+
+      .header-actions.open {
+        display: flex;
+      }
+
+      .header-actions .btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+      min-height: 60vh;
+    }
+
+    /* ---------- Corridor stepper (elemento de assinatura: placa de porta) ---------- */
+    .corridor {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+
+    .corridor .tag {
+      position: relative;
+      background: linear-gradient(180deg, #fff, #F8F8F4);
+      border: 1px solid var(--line-strong);
+      border-radius: 3px;
+      padding: 9px 18px 8px;
+      min-width: 0;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 1px 2px rgba(23, 50, 78, .07);
+    }
+
+    .corridor .tag::before,
+    .corridor .tag::after {
+      content: '';
+      position: absolute;
+      top: 4px;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: #C7CBBC;
+      box-shadow: inset 0 1px 1px rgba(0, 0, 0, .35);
+    }
+
+    .corridor .tag::before {
+      left: 6px;
+    }
+
+    .corridor .tag::after {
+      right: 6px;
+    }
+
+    .corridor .tag.filled {
+      border-color: var(--brass);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 1px 2px rgba(23, 50, 78, .07), 0 0 0 1px rgba(176, 138, 63, .18);
+    }
+
+    .corridor .tag.filled::before,
+    .corridor .tag.filled::after {
+      background: var(--brass-dark);
+    }
+
+    .corridor .tag .k {
+      font-size: 9.5px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      display: block;
+    }
+
+    .corridor .tag .v {
+      font-family: var(--mono);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--blueprint);
+    }
+
+    .corridor .rail {
+      position: relative;
+      width: 28px;
+      height: 0;
+      border-top: 2px dashed var(--line-strong);
+      margin: 0 3px;
+      flex-shrink: 0;
+    }
+
+    .corridor .rail::after {
+      content: '›';
+      position: absolute;
+      right: -3px;
+      top: -10px;
+      color: var(--line-strong);
+      font-size: 15px;
+      font-family: var(--serif);
+    }
+
+    @media (max-width:640px) {
+      .corridor {
+        gap: 6px;
+      }
+
+      .corridor .rail {
+        display: none;
+      }
+    }
+
+    /* ---------- Hero (início) ---------- */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 40px;
+      align-items: center;
+      margin-bottom: 150px;
+    }
+
+    @media (max-width:860px) {
+      .hero {
+        grid-template-columns: 1fr;
+        margin-bottom: 75px;
+        gap: 32px;
+      }
+    }
+
+    .hero-title {
+      font-family: var(--serif);
+      font-size: 34px;
+      line-height: 1.15;
+      font-weight: 600;
+      margin: 0 0 14px;
+      color: var(--blueprint);
+      letter-spacing: -.005em;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width:640px) {
+      .hero-text {
+        text-align: center;
+      }
+
+      .hero-actions {
+        justify-content: center;
+      }
+    }
+
+    .hero-visual {
+      background: #fff;
+      border: 1px solid var(--line-strong);
+      border-radius: 3px;
+      padding: 18px;
+      position: relative;
+    }
+
+    .hero-visual .caption {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-soft);
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      margin: 10px 2px 0;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .plan rect.block {
+      fill: #fff;
+      stroke: var(--blueprint-3);
+      stroke-width: 1.4;
+    }
+
+    .plan .dashed {
+      stroke: var(--line-strong);
+      stroke-width: 1.3;
+      stroke-dasharray: 4 4;
+      fill: none;
+    }
+
+    .plan .room-dot {
+      fill: var(--brass);
+    }
+
+    .plan .room-dot.free {
+      fill: #fff;
+      stroke: var(--blueprint-3);
+      stroke-width: 1.2;
+    }
+
+    .plan text {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      fill: var(--blueprint);
+      letter-spacing: .03em;
+    }
+
+    .plan .pin-label {
+      font-family: var(--mono);
+      font-size: 9px;
+      fill: var(--brass-dark);
+    }
+
+    /* ---------- Seções centralizadas (formulário de solicitação, consulta de protocolo, login administrativo) ---------- */
+    .centered-section {
+      max-width: 640px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .centered-section .lede {
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .centered-section .card {
+      text-align: left;
+      margin-top: 8px;
+    }
+
+    /* ---------- Layout helpers ---------- */
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--brass-dark);
+      font-weight: 600;
+      margin: 0 0 8px;
+    }
+
+    h2.section-title {
+      font-family: var(--serif);
+      font-size: 27px;
+      font-weight: 600;
+      margin: 0 0 6px;
+      color: var(--blueprint);
+    }
+
+    p.lede {
+      color: var(--ink-soft);
+      font-size: 15.5px;
+      max-width: 70ch;
+      margin: 0 0 28px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .grid.cols-2 {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .grid.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    @media (max-width:800px) {
+
+      .grid.cols-2,
+      .grid.cols-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 13px 26px;
+      border-radius: var(--radius);
+      border: 1px solid transparent;
+      font-size: 15.5px;
+      font-weight: 600;
+      letter-spacing: .02em;
+      transition: .15s;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--blueprint);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--blueprint-2);
+    }
+
+    .btn-gold {
+      background: var(--brass);
+      color: #fff;
+    }
+
+    .btn-gold:hover {
+      background: var(--brass-dark);
+      color: #fff;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border-color: var(--blueprint);
+      color: var(--blueprint);
+    }
+
+    .btn-outline:hover {
+      background: var(--blueprint);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .btn-danger:hover {
+      background: #872f29;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: none;
+      color: var(--blueprint-3);
+      text-decoration: underline;
+      padding: 4px 0;
+      font-weight: 500;
+      font-size: 14px;
+    }
+
+    .btn:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 8px 15px;
+      font-size: 13.5px;
+    }
+
+    .btn-lg {
+      padding: 16px 34px;
+      font-size: 17px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 5px;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .hint {
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      margin-top: 4px;
+    }
+
+    input[type=text],
+    input[type=email],
+    input[type=date],
+    input[type=time],
+    input[type=number],
+    input[type=password],
+    select,
+    textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #C7CBC2;
+      border-radius: var(--radius);
+      font-family: inherit;
+      font-size: 14px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--blueprint-2);
+    }
+
+    fieldset {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin: 0 0 16px;
+    }
+
+    legend {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .09em;
+      color: var(--blueprint);
+      padding: 0 6px;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 400;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    .check-row input {
+      width: auto;
+    }
+
+    .tag-pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: .02em;
+    }
+
+    .pill-enviada {
+      background: var(--amber-bg);
+      color: var(--amber);
+    }
+
+    .pill-analise {
+      background: var(--amber-bg);
+      color: var(--amber);
+    }
+
+    .pill-deferida {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .pill-indeferida {
+      background: var(--red-bg);
+      color: var(--red);
+    }
+
+    .pill-cancelada {
+      background: #E7E8E2;
+      color: #5A5D53;
+    }
+
+    .pill-concluida {
+      background: #E2E7ED;
+      color: var(--blueprint-2);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th {
+      text-align: left;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--ink-soft);
+      padding: 8px 10px;
+      border-bottom: 2px solid var(--line);
+    }
+
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--paper-2);
+      vertical-align: top;
+    }
+
+    tr:hover td {
+      background: #FAFAF7;
+    }
+
+    .mono {
+      font-family: var(--mono);
+    }
+
+    .room-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      transition: .15s;
+    }
+
+    .room-card h3 {
+      font-family: var(--serif);
+      font-size: 19px;
+      margin: 0;
+      color: var(--blueprint);
+    }
+
+    .room-meta {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+    }
+
+    .res-chip {
+      display: inline-block;
+      background: var(--paper-2);
+      border-radius: 20px;
+      padding: 2px 10px;
+      font-size: 11.5px;
+      margin: 0 5px 5px 0;
+    }
+
+    .block-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--blueprint-2);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: .15s;
+      position: relative;
+    }
+
+    .block-card:hover {
+      border-left-color: var(--brass-dark);
+      box-shadow: 0 3px 12px rgba(23, 50, 78, .09);
+      transform: translateY(-1px);
+    }
+
+    .block-card h3 {
+      font-family: var(--serif);
+      font-size: 20px;
+      margin: 0 0 4px;
+      color: var(--blueprint);
+    }
+
+    .block-card p {
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: 13.5px;
+    }
+
+    .room-card::before,
+    .block-card::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: -1px;
+      width: 11px;
+      height: 11px;
+      border-top: 2px solid var(--brass);
+      border-left: 2px solid var(--brass);
+      opacity: 0;
+      transition: opacity .2s;
+    }
+
+    .room-card::after,
+    .block-card::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      right: -1px;
+      width: 11px;
+      height: 11px;
+      border-bottom: 2px solid var(--brass);
+      border-right: 2px solid var(--brass);
+      opacity: 0;
+      transition: opacity .2s;
+    }
+
+    .room-card:hover::before,
+    .room-card:hover::after,
+    .block-card:hover::before,
+    .block-card:hover::after {
+      opacity: 1;
+    }
+
+    .banner {
+      padding: 13px 16px;
+      border-radius: var(--radius);
+      font-size: 14px;
+      margin-bottom: 20px;
+      border: 1px solid;
+    }
+
+    .banner-info {
+      background: #E2E7ED;
+      border-color: #C0CBDA;
+      color: var(--blueprint-2);
+    }
+
+    .banner-warn {
+      background: var(--amber-bg);
+      border-color: #E1CB94;
+      color: var(--amber);
+    }
+
+    .banner-error {
+      background: var(--red-bg);
+      border-color: #E2B8B4;
+      color: var(--red);
+    }
+
+    .banner-success {
+      background: var(--green-bg);
+      border-color: #B4D4C0;
+      color: var(--green);
+    }
+
+    .empty {
+      text-align: center;
+      padding: 50px 20px;
+      color: var(--ink-soft);
+    }
+
+    .empty .glyph {
+      font-family: var(--serif);
+      font-size: 38px;
+      color: var(--line-strong);
+      margin-bottom: 8px;
+    }
+
+    .timeline-item {
+      display: flex;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--paper-2);
+    }
+
+    .timeline-item:last-child {
+      border-bottom: none;
+    }
+
+    .timeline-item .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--blueprint-3);
+      margin-top: 6px;
+      flex-shrink: 0;
+    }
+
+    .timeline-item .body b {
+      display: block;
+      font-size: 13.5px;
+    }
+
+    .timeline-item .body span {
+      font-size: 12.5px;
+      color: var(--ink-soft);
+    }
+
+    .admin-shell {
+      display: grid;
+      grid-template-columns: 210px 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width:800px) {
+      .admin-shell {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .admin-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 6px;
+    }
+
+    .admin-nav button {
+      text-align: left;
+      background: transparent;
+      border: none;
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-soft);
+      border-left: 3px solid transparent;
+    }
+
+    .admin-nav button.active {
+      background: var(--paper);
+      color: var(--blueprint);
+      font-weight: 700;
+      border-left-color: var(--brass-dark);
+    }
+
+    .admin-nav button:hover {
+      background: var(--paper);
+    }
+
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+
+    .stat .num {
+      font-family: var(--serif);
+      font-size: 30px;
+      color: var(--blueprint);
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .stat .lbl {
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      margin-top: 6px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 25, 38, .6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: var(--radius);
+      max-width: 520px;
+      width: 100%;
+      padding: 26px;
+      max-height: 85vh;
+      overflow: auto;
+      border-top: 3px solid var(--brass);
+    }
+
+    .modal h3 {
+      font-family: var(--serif);
+      margin: 0 0 14px;
+      color: var(--blueprint);
+      font-size: 20px;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: end;
+      margin-bottom: 18px;
+    }
+
+    .toolbar .field {
+      margin-bottom: 0;
+      min-width: 140px;
+      flex: 1;
+    }
+
+    footer.site {
+      border-top: 1px solid var(--line-strong);
+      margin-top: 60px;
+      padding: 26px 24px;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      background: #EAECE2;
+    }
+
+    footer.site .fwrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .loading {
+      padding: 60px;
+      text-align: center;
+      color: var(--ink-soft);
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="gov-bar">
+    <span>gov.br &nbsp;·&nbsp; Universidade Federal de Alagoas</span>
+  </div>
+
+  <header class="site">
+    <div class="site-head-row">
+      <div class="brand" id="brandHome" style="cursor:pointer;">
+        <div class="brand-mark">UFAL</div>
+        <div class="brand-text">
+          <p class="eyebrow">Pró-Reitoria de Graduação</p>
+          <h1>Sistema de Reserva de Salas</h1>
+        </div>
+      </div>
+      <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menu de navegação">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
+      <div class="header-actions">
+        <button class="btn btn-header" data-go="browse">Consultar salas</button>
+        <button class="btn btn-header" data-go="track">Acompanhar protocolo</button>
+        <button class="btn btn-header-solid" data-go="admin">Entrar</button>
+      </div>
+    </div>
+    <div class="ruler"></div>
+  </header>
+
+  <main id="app">
+    <div class="loading">Carregando…</div>
+  </main>
+
+  <footer class="site">
+    <div class="fwrap">
+      <span>SRS/PROGRAD · Protótipo baseado no Plano de Trabalho v3.0</span>
+      <span>Dúvidas sobre dados pessoais: encarregado@ufal.br (exemplo)</span>
+    </div>
+  </footer>
+
+  <div id="modalRoot"></div>
+
+  <script>
+    /* =====================================================================
+       SRS/PROGRAD — protótipo funcional em página única
+       Implementa o essencial do MVP descrito no Plano de Trabalho v3.0:
+       RF-01..03, 05..09, 11, 13..21, 23, 24, 25 e a máquina de estados (item 9.2)
+       Persistência: window.storage (dados compartilhados entre quem acessa)
+       ===================================================================== */
+
+    const S = { shared: true }; // todos os dados deste sistema são institucionais/compartilhados
+
+    let DB = { blocks: [], rooms: [] };
+    let REQUESTS = [];
+    let AUDIT = [];
+    let ADMIN_USER = null; // sessão simples em memória (não persiste — cada visita re-autentica)
+
+    const STATUS = {
+      ENVIADA: 'Enviada',
+      ANALISE: 'Em análise',
+      DEFERIDA: 'Deferida',
+      INDEFERIDA: 'Indeferida',
+      CANC_SOL: 'Cancelada pelo solicitante',
+      CANC_ADM: 'Cancelada pela administração',
+      CONCLUIDA: 'Concluída'
+    };
+    const OPEN_STATUSES = [STATUS.ENVIADA, STATUS.ANALISE, STATUS.DEFERIDA];
+    const MOTIVOS = [
+      'Conflito com atividade de ensino já programada',
+      'Sala indisponível por manutenção, obra ou bloqueio institucional',
+      'Capacidade da sala incompatível com o público informado',
+      'Solicitação fora do prazo mínimo de antecedência',
+      'Finalidade incompatível com o uso institucional do espaço',
+      'Solicitante não elegível ou sem responsável institucional indicado',
+      'Informações insuficientes e não complementadas após pedido de esclarecimento',
+      'Outro motivo'
+    ];
+
+    /* ---------------------- fetch API helpers ---------------------- */
+
+    async function loadAll() {
+      try {
+        DB = await fetch('/api/catalog').then(r => r.json());
+      } catch (e) { DB = { blocks: [], rooms: [] }; console.error(e); }
+
+      try {
+        REQUESTS = await fetch('/api/requests').then(r => r.json());
+      } catch (e) { REQUESTS = []; }
+
+      try {
+        AUDIT = await fetch('/api/audit').then(r => r.json());
+      } catch (e) { AUDIT = []; }
+    }
+
+    function logAudit(action, entity, detail) {
+      const log = {
+        ts: new Date().toISOString(),
+        user: ADMIN_USER || 'público',
+        action, entity, detail: detail || ''
+      };
+      AUDIT.unshift(log);
+      fetch('/api/audit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(log) }).catch(e => console.error(e));
+    }
+
+    /* ---------------------- utilities ---------------------- */
+    function uid() { return Math.random().toString(36).slice(2, 9); }
+    function fmtDate(d) {
+      const dt = new Date(d + 'T00:00:00');
+      return dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+    function fmtDateTime(iso) {
+      const dt = new Date(iso);
+      return dt.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+    function todayStr() { return new Date().toISOString().slice(0, 10); }
+    function addDays(dateStr, n) {
+      const d = new Date(dateStr + 'T00:00:00'); d.setDate(d.getDate() + n);
+      return d.toISOString().slice(0, 10);
+    }
+    function nextProtocol() {
+      const year = new Date().getFullYear();
+      const nums = REQUESTS
+        .filter(r => r.protocol && r.protocol.startsWith('SRS-' + year))
+        .map(r => parseInt(r.protocol.split('-')[2], 10));
+      const next = (nums.length ? Math.max(...nums) : 0) + 1;
+      return 'SRS-' + year + '-' + String(next).padStart(6, '0');
+    }
+    function roomByCode(code) { return DB.rooms.find(r => r.code === code); }
+    function blockByCode(code) { return DB.blocks.find(b => b.code === code); }
+    function pillClass(status) {
+      return {
+        [STATUS.ENVIADA]: 'pill-enviada', [STATUS.ANALISE]: 'pill-analise', [STATUS.DEFERIDA]: 'pill-deferida',
+        [STATUS.INDEFERIDA]: 'pill-indeferida', [STATUS.CANC_SOL]: 'pill-cancelada', [STATUS.CANC_ADM]: 'pill-cancelada',
+        [STATUS.CONCLUIDA]: 'pill-concluida'
+      }[status] || 'pill-cancelada';
+    }
+    // status "efetivo" para exibição: uma reserva Deferida cujo horário já passou aparece como Concluída (RN-12)
+    function effectiveStatus(req) {
+      if (req.status === STATUS.DEFERIDA) {
+        const end = new Date(req.date + 'T' + req.endTime);
+        if (end.getTime() < Date.now()) return STATUS.CONCLUIDA;
+      }
+      return req.status;
+    }
+    function overlaps(aStart, aEnd, bStart, bEnd) { return aStart < bEnd && bStart < aEnd; }
+    // verifica conflito de horário para uma sala (considera Enviada/Em análise/Deferida — RN-07 bloqueio na origem)
+    function hasConflict(roomCode, date, startTime, endTime, ignoreId) {
+      return REQUESTS.some(r =>
+        r.id !== ignoreId &&
+        r.roomCode === roomCode &&
+        r.date === date &&
+        OPEN_STATUSES.includes(r.status) &&
+        overlaps(startTime, endTime, r.startTime, r.endTime)
+      );
+    }
+    function isRoomBlocked(roomCode, date, startTime, endTime) {
+      const room = roomByCode(roomCode);
+      return (room.blocks || []).some(b => {
+        if (b.date !== date) return false;
+        return overlaps(startTime, endTime, b.start, b.end);
+      });
+    }
+    function escapeHtml(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    /* ---------------------- router / view state ---------------------- */
+    let VIEW = 'home';
+    let CTX = {}; // parâmetros da view atual (ex: bloco/sala selecionados, sala pré-selecionada no formulário)
+
+    function goTo(view, ctx = {}) {
+      VIEW = view; CTX = ctx;
+      renderMain();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function bindHeaderNav() {
+      document.getElementById('brandHome')?.addEventListener('click', () => goTo('home'));
+      const headerActions = document.querySelector('.header-actions');
+      const menuBtn = document.getElementById('mobileMenuBtn');
+      if (menuBtn && headerActions) {
+        menuBtn.addEventListener('click', () => {
+          headerActions.classList.toggle('open');
+        });
+      }
+      document.querySelectorAll('.header-actions [data-go]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          headerActions?.classList.remove('open');
+          goTo(btn.dataset.go);
+        });
+      });
+    }
+
+    function corridor(steps) {
+      // steps: [{k,v}] só renderiza os preenchidos, com placeholders para os não escolhidos
+      const labels = ['Bloco', 'Sala', 'Data', 'Horário'];
+      let html = '<div class="corridor">';
+      labels.forEach((lbl, i) => {
+        const s = steps[i];
+        html += `<div class="tag ${s ? 'filled' : ''}"><span class="k">${lbl}</span><span class="v">${s ? escapeHtml(s) : '—'}</span></div>`;
+        if (i < labels.length - 1) html += '<div class="rail"></div>';
+      });
+      html += '</div>';
+      return html;
+    }
+
+    /* ============================================================
+       VIEW: HOME
+       ============================================================ */
+    function viewHome() {
+      return `
+  <section class="hero">
+    <div class="hero-text">
+      <p class="eyebrow">PROGRAD · Gestão de espaços</p>
+      <h2 class="hero-title">Reservar uma sala não deveria depender de planilha e e-mail</h2>
+      <p class="lede">Consulte a disponibilidade por bloco e sala, envie sua solicitação e acompanhe a decisão por número de protocolo — sem precisar de login para consultar ou solicitar.</p>
+      <div class="hero-actions">
+        <a href="#requestFormWrap" class="btn btn-gold btn-lg">Fazer solicitação</a>
+        <button class="btn btn-outline btn-lg" data-go="browse">Consultar salas</button>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <svg class="plan" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Esquema simplificado de blocos e salas">
+        <rect class="block" x="14" y="18" width="110" height="70" rx="2"></rect>
+        <text x="24" y="34">BLOCO A</text>
+        <circle class="room-dot" cx="34" cy="58" r="4"></circle>
+        <circle class="room-dot free" cx="52" cy="58" r="4"></circle>
+        <circle class="room-dot free" cx="70" cy="58" r="4"></circle>
+        <circle class="room-dot" cx="88" cy="58" r="4"></circle>
+        <text x="24" y="76" font-size="8" fill="var(--ink-soft)">4 salas</text>
+
+        <rect class="block" x="176" y="18" width="110" height="70" rx="2"></rect>
+        <text x="186" y="34">BLOCO B</text>
+        <circle class="room-dot free" cx="196" cy="58" r="4"></circle>
+        <circle class="room-dot free" cx="214" cy="58" r="4"></circle>
+        <text x="186" y="76" font-size="8" fill="var(--ink-soft)">2 salas</text>
+
+        <rect class="block" x="95" y="126" width="130" height="56" rx="2"></rect>
+        <text x="105" y="145">AUDITÓRIO</text>
+        <circle class="room-dot free" cx="205" cy="163" r="4"></circle>
+
+        <path class="dashed" d="M69 88 L69 108 L160 108 L160 126"></path>
+        <path class="dashed" d="M231 88 L231 108 L160 108"></path>
+
+        <circle cx="69" cy="88" r="3" fill="var(--brass)"></circle>
+        <text class="pin-label" x="76" y="102">você está aqui</text>
+      </svg>
+      <div class="caption"><span>Planta simplificada</span><span>● ocupado &nbsp; ○ livre</span></div>
+    </div>
+  </section>
+
+  ${requestFormSection()}
+  `;
+    }
+
+    /* ============================================================
+       FORMULÁRIO DE SOLICITAÇÃO (RF-05, 06, 07, 09, 11 / RN-02..05)
+       Fica embutido diretamente na página inicial.
+       ============================================================ */
+    function requestFormSection() {
+      const preselect = CTX.roomCode ? roomByCode(CTX.roomCode) : null;
+      const activeRooms = DB.rooms.filter(r => r.status === 'Ativa');
+      const grouped = {};
+      activeRooms.forEach(r => { (grouped[r.blockCode] = grouped[r.blockCode] || []).push(r); });
+
+      return `
+    <div class="centered-section">
+      ${preselect ? `<div style="display:flex;justify-content:center;">${corridor([blockByCode(preselect.blockCode).name, preselect.name])}</div>` : ''}
+      <p class="eyebrow">Formulário público</p>
+      <h2 class="section-title">Solicitar uma sala</h2>
+      <p class="lede">A identificação é feita apenas pelo seu e-mail institucional — nenhum cadastro ou senha é necessário. Você poderá acompanhar e cancelar a solicitação pelo número de protocolo.</p>
+
+      <div id="requestFormWrap" class="card">
+      <form id="requestForm">
+        <fieldset>
+          <legend>Identificação</legend>
+          <div class="field">
+            <label for="f-email">E-mail institucional *</label>
+            <input type="email" id="f-email" required placeholder="nome@ufal.br">
+            <p class="hint">Usado para confirmar a solicitação e para você consultar o protocolo depois.</p>
+          </div>
+          <div class="grid cols-2">
+            <div class="field"><label for="f-nome">Nome *</label><input type="text" id="f-nome" required></div>
+            <div class="field"><label for="f-vinculo">Vínculo *</label>
+              <select id="f-vinculo" required>
+                <option value="">Selecione…</option>
+                <option>Docente</option><option>Discente</option><option>Servidor técnico-administrativo</option><option>Externo (com responsável indicado)</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Sala e horário</legend>
+          <div class="field">
+            <label for="f-room">Sala *</label>
+            <select id="f-room" required>
+              <option value="">Selecione uma sala…</option>
+              ${Object.keys(grouped).map(bc => `<optgroup label="${escapeHtml(blockByCode(bc).name)}">
+                ${grouped[bc].map(r => `<option value="${r.code}" ${preselect && preselect.code === r.code ? 'selected' : ''}>${escapeHtml(r.name)} — cap. ${r.capacity}</option>`).join('')}
+              </optgroup>`).join('')}
+            </select>
+          </div>
+          <div class="grid cols-3">
+            <div class="field"><label for="f-date">Data *</label><input type="date" id="f-date" required min="${addDays(todayStr(), 3)}"></div>
+            <div class="field"><label for="f-start">Início *</label><input type="time" id="f-start" required></div>
+            <div class="field"><label for="f-end">Término *</label><input type="time" id="f-end" required></div>
+          </div>
+          <p class="hint">Antecedência mínima de 3 dias · duração entre 1h e 8h (RN-02, RN-04).</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Detalhes da atividade</legend>
+          <div class="field"><label for="f-purpose">Finalidade *</label><textarea id="f-purpose" rows="2" required placeholder="Ex.: Aula de reposição, banca de defesa, oficina de extensão…"></textarea></div>
+          <div class="grid cols-2">
+            <div class="field"><label for="f-count">Público estimado *</label><input type="number" id="f-count" min="1" required></div>
+            <div class="field"><label for="f-resources">Recursos necessários</label><input type="text" id="f-resources" placeholder="Projetor, som…"></div>
+          </div>
+        </fieldset>
+
+        <div id="requestFeedback"></div>
+        <div style="text-align:center; margin-top: 10px;">
+          <button type="submit" class="btn btn-gold">Enviar solicitação</button>
+        </div>
+      </form>
+      </div>
+    </div>
+  `;
+    }
+
+    /* ============================================================
+       VIEW: BROWSE (bloco → sala → disponibilidade)
+       ============================================================ */
+    function viewBrowse() {
+      if (!CTX.blockCode) return browseBlocks();
+      if (!CTX.roomCode) return browseRooms();
+      return browseRoomDetail();
+    }
+
+    function browseBlocks() {
+      const active = DB.blocks.filter(b => b.status === 'Ativa');
+      return `
+    ${corridor([])}
+    <p class="eyebrow">Passo 1 de 4</p>
+    <h2 class="section-title">Escolha um bloco</h2>
+    <p class="lede">${active.length} bloco(s) ativo(s) sob gestão da PROGRAD.</p>
+    <div class="grid cols-3">
+      ${active.map(b => `
+        <div class="block-card" data-block="${b.code}">
+          <h3>${escapeHtml(b.name)}</h3>
+          <p>${escapeHtml(b.location)}</p>
+          <p style="margin-top:8px;">${DB.rooms.filter(r => r.blockCode === b.code && r.status !== 'Inativa').length} sala(s) cadastrada(s)</p>
+        </div>`).join('') || '<div class="empty">Nenhum bloco ativo cadastrado ainda.</div>'}
+    </div>
+  `;
+    }
+    function bindBrowseBlocks() {
+      document.querySelectorAll('[data-block]').forEach(el => {
+        el.addEventListener('click', () => goTo('browse', { blockCode: el.dataset.block }));
+      });
+    }
+
+    function browseRooms() {
+      const block = blockByCode(CTX.blockCode);
+      const rooms = DB.rooms.filter(r => r.blockCode === CTX.blockCode && r.status !== 'Inativa');
+      return `
+    ${corridor([block.name])}
+    <div style="text-align:center;"><button class="btn-ghost" data-go="browse-reset">← Escolher outro bloco</button></div>
+    <p class="eyebrow" style="margin-top:14px;">Passo 2 de 4</p>
+    <h2 class="section-title">Salas em ${escapeHtml(block.name)}</h2>
+    <p class="lede">Capacidade, recursos e acessibilidade de cada sala. Clique para ver disponibilidade.</p>
+    <div class="grid cols-3">
+      ${rooms.map(r => `
+        <div class="room-card" data-room="${r.code}" style="cursor:pointer;">
+          <h3>${escapeHtml(r.name)}</h3>
+          <div class="room-meta">
+            <span>👥 ${r.capacity} lugares</span>
+            <span>${escapeHtml(r.floor)}</span>
+            <span>${r.accessible ? '♿ Acessível' : 'Sem acessibilidade registrada'}</span>
+          </div>
+          <div>${(r.resources || []).map(x => `<span class="res-chip">${escapeHtml(x)}</span>`).join('')}</div>
+          ${r.status === 'Em manutenção' ? '<span class="banner banner-warn" style="margin:0;padding:6px 10px;font-size:12.5px;">Em manutenção — indisponível</span>' : `<span class="mono" style="font-size:11.5px;color:var(--ink-soft);">${r.code} · ${r.startHour}–${r.endHour}</span>`}
+        </div>`).join('') || '<div class="empty">Nenhuma sala cadastrada neste bloco.</div>'}
+    </div>
+  `;
+    }
+    function bindBrowseRooms() {
+      document.querySelector('[data-go="browse-reset"]')?.addEventListener('click', () => goTo('browse', {}));
+      document.querySelectorAll('[data-room]').forEach(el => {
+        el.addEventListener('click', () => goTo('browse', { blockCode: CTX.blockCode, roomCode: el.dataset.room }));
+      });
+    }
+
+    function browseRoomDetail() {
+      const room = roomByCode(CTX.roomCode);
+      const block = blockByCode(room.blockCode);
+      const rangeStart = todayStr();
+      const rangeEnd = addDays(rangeStart, 21);
+      const upcoming = REQUESTS.filter(r =>
+        r.roomCode === room.code &&
+        r.date >= rangeStart && r.date <= rangeEnd &&
+        (r.status === STATUS.DEFERIDA)
+      ).sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
+      const blocksInRange = (room.blocks || []).filter(b => b.date >= rangeStart && b.date <= rangeEnd);
+
+      return `
+    ${corridor([block.name, room.name])}
+    <div style="text-align:center;"><button class="btn-ghost" data-go="browse-back">← Escolher outra sala</button></div>
+    <p class="eyebrow" style="margin-top:14px;">Passo 3 de 4</p>
+    <h2 class="section-title">${escapeHtml(room.name)} — ${escapeHtml(block.name)}</h2>
+    <p class="lede">${escapeHtml(room.location)} · Capacidade ${room.capacity} · Janela de uso ${room.startHour}–${room.endHour} · ${room.accessible ? 'Acessível' : 'Acessibilidade não informada'}</p>
+
+    ${room.status === 'Em manutenção' ? '<div class="banner banner-warn">Esta sala está em manutenção e não aceita solicitações no momento.</div>' : ''}
+
+    <div class="grid cols-2">
+      <div class="card">
+        <p class="eyebrow" style="margin-bottom:10px;">Próximas reservas confirmadas (21 dias)</p>
+        ${upcoming.length ? upcoming.map(r => `
+          <div class="timeline-item">
+            <div class="dot" style="background:var(--green);"></div>
+            <div class="body">
+              <b>${fmtDate(r.date)} · ${r.startTime}–${r.endTime}</b>
+              <span>${escapeHtml(r.purpose)}</span>
+            </div>
+          </div>`).join('') : '<p style="color:var(--ink-soft);font-size:13.5px;">Nenhuma reserva confirmada neste período.</p>'}
+        ${blocksInRange.length ? '<div style="height:10px;"></div>' + blocksInRange.map(b => `
+          <div class="timeline-item">
+            <div class="dot" style="background:var(--red);"></div>
+            <div class="body">
+              <b>${fmtDate(b.date)} · ${b.start}–${b.end} · Bloqueado</b>
+              <span>${escapeHtml(b.reason)}</span>
+            </div>
+          </div>`).join('') : ''}
+      </div>
+      <div class="card">
+        <p class="eyebrow" style="margin-bottom:10px;">Recursos disponíveis</p>
+        <div>${(room.resources || []).map(x => `<span class="res-chip">${escapeHtml(x)}</span>`).join('') || '<span style="color:var(--ink-soft);font-size:13.5px;">Nenhum recurso especial listado.</span>'}</div>
+        <p class="eyebrow" style="margin:18px 0 10px;">Código da sala</p>
+        <p class="mono" style="font-size:13px;">${room.code}</p>
+      </div>
+    </div>
+
+    <div style="margin-top:24px;text-align:center;">
+      <button class="btn btn-gold" data-go="request-this" ${room.status === 'Em manutenção' ? 'disabled' : ''}>Solicitar esta sala →</button>
+    </div>
+  `;
+    }
+    function bindBrowseDetail() {
+      document.querySelector('[data-go="browse-back"]')?.addEventListener('click', () => goTo('browse', { blockCode: CTX.blockCode }));
+      document.querySelector('[data-go="request-this"]')?.addEventListener('click', () => goTo('home', { roomCode: CTX.roomCode }));
+    }
+
+    /* Validação e envio do formulário de solicitação (usado tanto na home quanto pré-preenchido a partir da consulta de salas) */
+    function bindRequest() {
+      const form = document.getElementById('requestForm');
+      const feedback = document.getElementById('requestFeedback');
+      if (!form) return;
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        feedback.innerHTML = '';
+        const email = document.getElementById('f-email').value.trim();
+        const nome = document.getElementById('f-nome').value.trim();
+        const vinculo = document.getElementById('f-vinculo').value;
+        const roomCode = document.getElementById('f-room').value;
+        const date = document.getElementById('f-date').value;
+        const start = document.getElementById('f-start').value;
+        const end = document.getElementById('f-end').value;
+        const purpose = document.getElementById('f-purpose').value.trim();
+        const count = parseInt(document.getElementById('f-count').value, 10);
+        const resources = document.getElementById('f-resources').value.trim();
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          feedback.innerHTML = '<div class="banner banner-error">Informe um e-mail válido.</div>'; return;
+        }
+        if (!roomCode) { feedback.innerHTML = '<div class="banner banner-error">Selecione uma sala.</div>'; return; }
+        const room = roomByCode(roomCode);
+        if (date < addDays(todayStr(), 3)) {
+          feedback.innerHTML = '<div class="banner banner-error">A solicitação precisa de pelo menos 3 dias de antecedência (RN-02).</div>'; return;
+        }
+        if (end <= start) {
+          feedback.innerHTML = '<div class="banner banner-error">O horário de término precisa ser depois do início.</div>'; return;
+        }
+        const durMin = (new Date('2000-01-01T' + end) - new Date('2000-01-01T' + start)) / 60000;
+        if (durMin < 60 || durMin > 480) {
+          feedback.innerHTML = '<div class="banner banner-error">A duração deve ficar entre 1 hora e 8 horas (RN-04).</div>'; return;
+        }
+        if (start < room.startHour || end > room.endHour) {
+          feedback.innerHTML = `<div class="banner banner-error">Esta sala funciona das ${room.startHour} às ${room.endHour}.</div>`; return;
+        }
+        if (count > room.capacity) {
+          feedback.innerHTML = `<div class="banner banner-error">O público informado (${count}) excede a capacidade da sala (${room.capacity}).</div>`; return;
+        }
+        if (isRoomBlocked(roomCode, date, start, end)) {
+          feedback.innerHTML = '<div class="banner banner-error">Este horário está bloqueado pela administração para este período. Escolha outro horário.</div>'; return;
+        }
+        if (hasConflict(roomCode, date, start, end)) {
+          feedback.innerHTML = '<div class="banner banner-error">Este horário já está reservado ou em análise para esta sala. Consulte a disponibilidade e escolha outro horário.</div>'; return;
+        }
+
+        const protocol = nextProtocol();
+        const req = {
+          id: uid(), protocol, email, name: nome, vinculo,
+          roomCode, blockCode: room.blockCode, date, startTime: start, endTime: end,
+          purpose, publicCount: count, resources,
+          status: STATUS.ENVIADA,
+          createdAt: new Date().toISOString(),
+          decidedAt: null, decidedBy: null, reason: null, justification: null,
+          history: [{ ts: new Date().toISOString(), status: STATUS.ENVIADA, note: 'Solicitação enviada pelo formulário público.' }]
+        };
+        REQUESTS.push(req);
+        await fetch('/api/requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req) }).catch(e => console.error(e));
+        logAudit('Solicitação criada', protocol, `${room.name} · ${fmtDate(date)} ${start}-${end}`);
+        goTo('track', { justSubmitted: req });
+      });
+    }
+
+    /* ============================================================
+       VIEW: TRACK (RF-08, RF-09)
+       ============================================================ */
+    function viewTrack() {
+      if (CTX.justSubmitted) {
+        const r = CTX.justSubmitted;
+        return `
+      <div class="centered-section">
+        <div class="banner banner-success">Solicitação enviada com sucesso. Guarde o número de protocolo abaixo.</div>
+        ${trackDetailCard(r)}
+        <div style="margin-top:18px;text-align:center;"><button class="btn-ghost" data-go="track-new">Consultar outro protocolo</button></div>
+      </div>
+    `;
+      }
+      if (CTX.found) {
+        return `
+      <div class="centered-section">
+        ${trackDetailCard(CTX.found)}
+        <div style="margin-top:18px;text-align:center;"><button class="btn-ghost" data-go="track-new">Consultar outro protocolo</button></div>
+      </div>
+    `;
+      }
+      return `
+    <div class="centered-section">
+      <p class="eyebrow">Consulta pública</p>
+      <h2 class="section-title">Acompanhar protocolo</h2>
+      <p class="lede">Informe o número do protocolo e o e-mail usado na solicitação.</p>
+      <div class="card">
+        <form id="trackForm">
+          <div class="field"><label for="t-protocol">Número do protocolo *</label><input type="text" id="t-protocol" placeholder="SRS-2026-000001" required></div>
+          <div class="field"><label for="t-email">E-mail usado na solicitação *</label><input type="email" id="t-email" required></div>
+          <div id="trackFeedback"></div>
+          <div style="text-align:center;margin-top:10px;"><button class="btn btn-primary" type="submit">Consultar</button></div>
+        </form>
+      </div>
+    </div>
+  `;
+    }
+    function trackDetailCard(r) {
+      const room = roomByCode(r.roomCode);
+      const status = effectiveStatus(r);
+      const canCancel = r.status === STATUS.ENVIADA || r.status === STATUS.ANALISE ||
+        (r.status === STATUS.DEFERIDA && new Date(r.date + 'T' + r.startTime) - new Date() > 24 * 3600 * 1000);
+      return `
+    <div class="card" style="max-width:640px;">
+      <div style="display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:10px;">
+        <div>
+          <p class="mono" style="font-size:13px;color:var(--ink-soft);margin:0 0 4px;">${r.protocol}</p>
+          <h2 style="font-family:var(--serif);margin:0;color:var(--navy);font-size:22px;">${escapeHtml(room ? room.name : r.roomCode)}</h2>
+        </div>
+        <span class="tag-pill ${pillClass(status)}">${status}</span>
+      </div>
+      <p style="color:var(--ink-soft);font-size:14px;margin:14px 0;">
+        ${fmtDate(r.date)} · ${r.startTime}–${r.endTime} · ${escapeHtml(r.purpose)}
+      </p>
+      ${r.status === STATUS.INDEFERIDA ? `<div class="banner banner-error"><b>Motivo:</b> ${escapeHtml(r.reason)}<br>${escapeHtml(r.justification || '')}</div>` : ''}
+      ${(r.status === STATUS.CANC_ADM) ? `<div class="banner banner-warn"><b>Cancelada pela administração.</b> ${escapeHtml(r.justification || '')}</div>` : ''}
+      <p class="eyebrow" style="margin:18px 0 8px;">Histórico</p>
+      ${(r.history || []).map(h => `
+        <div class="timeline-item"><div class="dot"></div><div class="body"><b>${h.status}</b><span>${fmtDateTime(h.ts)} — ${escapeHtml(h.note || '')}</span></div></div>
+      `).join('')}
+      ${canCancel ? `<div style="margin-top:18px;text-align:center;"><button class="btn btn-danger btn-sm" id="cancelBtn">Cancelar minha solicitação</button></div>` : ''}
+    </div>
+  `;
+    }
+    function bindTrack() {
+      document.getElementById('trackForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const protocol = document.getElementById('t-protocol').value.trim().toUpperCase();
+        const email = document.getElementById('t-email').value.trim().toLowerCase();
+        const found = REQUESTS.find(r => r.protocol.toUpperCase() === protocol && r.email.toLowerCase() === email);
+        if (!found) {
+          document.getElementById('trackFeedback').innerHTML = '<div class="banner banner-error">Nenhuma solicitação encontrada com esses dados. Verifique o protocolo e o e-mail.</div>';
+          return;
+        }
+        goTo('track', { found });
+      });
+      document.querySelector('[data-go="track-new"]')?.addEventListener('click', () => goTo('track', {}));
+      document.getElementById('cancelBtn')?.addEventListener('click', async () => {
+        const r = CTX.found || CTX.justSubmitted;
+        r.status = STATUS.CANC_SOL;
+        r.history.push({ ts: new Date().toISOString(), status: STATUS.CANC_SOL, note: 'Cancelada pelo próprio solicitante.' });
+        await fetch('/api/requests/' + r.id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(r) }).catch(e => console.error(e));
+        logAudit('Cancelada pelo solicitante', r.protocol, '');
+        goTo('track', { found: r });
+      });
+    }
+
+    /* ============================================================
+       VIEW: ADMIN
+       ============================================================ */
+    let adminTab = 'fila';
+
+    function viewAdmin() {
+      if (!ADMIN_USER) return adminLogin();
+      return `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;flex-wrap:wrap;gap:10px;">
+      <div>
+        <p class="eyebrow" style="margin-bottom:2px;">Área administrativa</p>
+        <h2 class="section-title" style="margin:0;">Painel da PROGRAD</h2>
+      </div>
+      <div style="text-align:right;">
+        <p style="margin:0;font-size:13px;color:var(--ink-soft);">Sessão: <b style="color:var(--ink);">${escapeHtml(ADMIN_USER)}</b></p>
+        <button class="btn-ghost" id="logoutBtn">Sair</button>
+      </div>
+    </div>
+    <div class="admin-shell">
+      <nav class="admin-nav">
+        ${[['fila', 'Fila de solicitações'], ['salas', 'Blocos e salas'], ['bloqueios', 'Bloqueios'], ['relatorio', 'Relatório de ocupação'], ['auditoria', 'Trilha de auditoria']]
+          .map(([id, label]) => `<button data-atab="${id}" class="${adminTab === id ? 'active' : ''}">${label}</button>`).join('')}
+      </nav>
+      <div id="adminContent">${renderAdminTab()}</div>
+    </div>
+  `;
+    }
+    function adminLogin() {
+      return `
+    <div class="centered-section">
+      <p class="eyebrow">Área restrita</p>
+      <h2 class="section-title">Acesso administrativo</h2>
+      <p class="lede">Reservado a servidores autorizados da PROGRAD.</p>
+      <div class="card">
+        <form id="loginForm">
+          <div class="field"><label for="l-user">Usuário</label><input type="text" id="l-user" required></div>
+          <div class="field"><label for="l-pass">Senha</label><input type="password" id="l-pass" required></div>
+          <div id="loginFeedback"></div>
+          <div style="text-align:center;margin-top:10px;"><button class="btn btn-primary" type="submit">Entrar</button></div>
+        </form>
+      </div>
+    </div>
+  `;
+    }
+    function bindAdminLogin() {
+      document.getElementById('loginForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const user = document.getElementById('l-user').value.trim();
+        const pass = document.getElementById('l-pass').value;
+        const fb = document.getElementById('loginFeedback');
+
+        try {
+          const res = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: user, password: pass })
+          });
+
+          if (res.status === 401) {
+            fb.innerHTML = '<div class="banner banner-error">Usuário ou senha incorretos.</div>';
+            return;
+          }
+          if (!res.ok) {
+            fb.innerHTML = '<div class="banner banner-error">Erro no servidor ou backend offline. Execute <code>node server.js</code> e acesse <strong>http://localhost:3000</strong></div>';
+            return;
+          }
+
+          const data = await res.json();
+          if (data.success) {
+            ADMIN_USER = data.username;
+            logAudit('Login administrativo', user, '');
+            goTo('admin');
+          }
+        } catch (err) {
+          fb.innerHTML = '<div class="banner banner-error">Erro ao conectar com o servidor.</div>';
+        }
+      });
+    }
+
+    function renderAdminTab() {
+      if (adminTab === 'fila') return adminFila();
+      if (adminTab === 'salas') return adminSalas();
+      if (adminTab === 'bloqueios') return adminBloqueios();
+      if (adminTab === 'relatorio') return adminRelatorio();
+      if (adminTab === 'auditoria') return adminAuditoria();
+    }
+
+    function adminFila() {
+      const pend = REQUESTS.filter(r => r.status === STATUS.ENVIADA || r.status === STATUS.ANALISE)
+        .sort((a, b) => a.date.localeCompare(b.date));
+      const stats = {
+        pend: pend.length,
+        deferidas: REQUESTS.filter(r => r.status === STATUS.DEFERIDA).length,
+        indeferidas: REQUESTS.filter(r => r.status === STATUS.INDEFERIDA).length,
+        total: REQUESTS.length
+      };
+      return `
+    <div class="grid cols-3" style="margin-bottom:20px;">
+      <div class="stat"><div class="num">${stats.pend}</div><div class="lbl">Pendentes</div></div>
+      <div class="stat"><div class="num">${stats.deferidas}</div><div class="lbl">Deferidas</div></div>
+      <div class="stat"><div class="num">${stats.total}</div><div class="lbl">Total de solicitações</div></div>
+    </div>
+    <h3 style="font-family:var(--serif);color:var(--navy);">Fila de análise</h3>
+    ${pend.length === 0 ? '<div class="empty"><div class="glyph">✓</div>Nenhuma solicitação pendente.</div>' : `
+    <table>
+      <thead><tr><th>Protocolo</th><th>Sala</th><th>Data / horário</th><th>Solicitante</th><th>Situação</th><th></th></tr></thead>
+      <tbody>
+        ${pend.map(r => {
+        const room = roomByCode(r.roomCode);
+        return `<tr>
+            <td class="mono">${r.protocol}</td>
+            <td>${escapeHtml(room ? room.name : r.roomCode)}</td>
+            <td>${fmtDate(r.date)}<br>${r.startTime}–${r.endTime}</td>
+            <td>${escapeHtml(r.name)}<br><span style="color:var(--ink-soft);font-size:12px;">${escapeHtml(r.email)}</span></td>
+            <td><span class="tag-pill ${pillClass(r.status)}">${r.status}</span></td>
+            <td style="text-align:center;"><button class="btn btn-outline btn-sm" data-review="${r.id}">Analisar</button></td>
+          </tr>`;
+      }).join('')}
+      </tbody>
+    </table>`}
+  `;
+    }
+    function bindAdminFila() {
+      document.querySelectorAll('[data-review]').forEach(el => {
+        el.addEventListener('click', () => openReviewModal(el.dataset.review));
+      });
+    }
+
+    function openReviewModal(id) {
+      const r = REQUESTS.find(x => x.id === id);
+      const room = roomByCode(r.roomCode);
+      const conflict = hasConflict(r.roomCode, r.date, r.startTime, r.endTime, r.id) &&
+        REQUESTS.some(o => o.id !== id && o.roomCode === r.roomCode && o.date === r.date && o.status === STATUS.DEFERIDA && overlaps(r.startTime, r.endTime, o.startTime, o.endTime));
+      document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" id="modalBg">
+      <div class="modal">
+        <h3>Analisar solicitação</h3>
+        <p class="mono" style="font-size:13px;color:var(--ink-soft);">${r.protocol}</p>
+        <p><b>${escapeHtml(room.name)}</b> — ${fmtDate(r.date)}, ${r.startTime}–${r.endTime}</p>
+        <p style="font-size:13.5px;color:var(--ink-soft);">${escapeHtml(r.purpose)} · Público: ${r.publicCount} · Solicitante: ${escapeHtml(r.name)} (${escapeHtml(r.vinculo)}) · ${escapeHtml(r.email)}</p>
+        ${conflict ? '<div class="banner banner-error">Conflito: já existe reserva deferida sobreposta a este horário. O sistema impedirá o deferimento (RF-16).</div>' : ''}
+        <div id="reviewMotivoWrap" style="display:none;">
+          <div class="field">
+            <label for="rv-motivo">Motivo do indeferimento *</label>
+            <select id="rv-motivo">${MOTIVOS.map(m => `<option>${m}</option>`).join('')}</select>
+          </div>
+          <div class="field"><label for="rv-just">Justificativa *</label><textarea id="rv-just" rows="2"></textarea></div>
+        </div>
+        <div id="reviewFeedback"></div>
+        <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;justify-content:center;">
+          <button class="btn btn-primary btn-sm" id="approveBtn" ${conflict ? 'disabled' : ''}>Deferir</button>
+          <button class="btn btn-danger btn-sm" id="rejectBtn">Indeferir</button>
+          <button class="btn-ghost" id="closeModal">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  `;
+      document.getElementById('closeModal').addEventListener('click', closeModal);
+      document.getElementById('modalBg').addEventListener('click', (e) => { if (e.target.id === 'modalBg') closeModal(); });
+      document.getElementById('approveBtn').addEventListener('click', async () => {
+        r.status = STATUS.DEFERIDA;
+        r.decidedAt = new Date().toISOString(); r.decidedBy = ADMIN_USER;
+        r.history.push({ ts: new Date().toISOString(), status: STATUS.DEFERIDA, note: 'Deferida por ' + ADMIN_USER + '.' });
+        await fetch('/api/requests/' + r.id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(r) }).catch(e => console.error(e));
+        logAudit('Solicitação deferida', r.protocol, room.name);
+        closeModal(); goTo('admin'); adminTab = 'fila'; renderMain();
+      });
+      document.getElementById('rejectBtn').addEventListener('click', async () => {
+        const wrap = document.getElementById('reviewMotivoWrap');
+        if (wrap.style.display !== 'block') { wrap.style.display = 'block'; return; }
+        const motivo = document.getElementById('rv-motivo').value;
+        const just = document.getElementById('rv-just').value.trim();
+        if (!just) { document.getElementById('reviewFeedback').innerHTML = '<div class="banner banner-error">A justificativa é obrigatória (RF-18).</div>'; return; }
+        r.status = STATUS.INDEFERIDA; r.reason = motivo; r.justification = just;
+        r.decidedAt = new Date().toISOString(); r.decidedBy = ADMIN_USER;
+        r.history.push({ ts: new Date().toISOString(), status: STATUS.INDEFERIDA, note: motivo });
+        await fetch('/api/requests/' + r.id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(r) }).catch(e => console.error(e));
+        logAudit('Solicitação indeferida', r.protocol, motivo);
+        closeModal(); adminTab = 'fila'; renderMain();
+      });
+    }
+    function closeModal() { document.getElementById('modalRoot').innerHTML = ''; }
+
+    function adminSalas() {
+      return `
+    <div>
+      <h3 style="font-family:var(--serif);color:var(--navy);margin:0;text-align:center;">Blocos e salas</h3>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;">
+        <button class="btn btn-outline btn-sm" id="newBlockBtn">+ Bloco</button>
+        <button class="btn btn-gold btn-sm" id="newRoomBtn">+ Sala</button>
+      </div>
+    </div>
+    <div style="margin-top:16px;">
+      ${DB.blocks.map(b => `
+        <div class="card" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div><b style="font-family:var(--serif);color:var(--navy);">${escapeHtml(b.name)}</b> <span class="mono" style="font-size:12px;color:var(--ink-soft);">${b.code}</span> · ${escapeHtml(b.location)}</div>
+            <span class="tag-pill ${b.status === 'Ativa' ? 'pill-deferida' : 'pill-cancelada'}">${b.status}</span>
+          </div>
+          <table style="margin-top:10px;">
+            <thead><tr><th>Sala</th><th>Cap.</th><th>Recursos</th><th>Acessível</th><th>Situação</th><th></th></tr></thead>
+            <tbody>
+              ${DB.rooms.filter(r => r.blockCode === b.code).map(r => `
+                <tr>
+                  <td>${escapeHtml(r.name)} <span class="mono" style="color:var(--ink-soft);font-size:11.5px;">${r.code}</span></td>
+                  <td>${r.capacity}</td>
+                  <td>${(r.resources || []).join(', ') || '—'}</td>
+                  <td>${r.accessible ? 'Sim' : 'Não'}</td>
+                  <td>
+                    <select data-room-status="${r.code}">
+                      ${['Ativa', 'Inativa', 'Em manutenção'].map(s => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                    </select>
+                  </td>
+                  <td></td>
+                </tr>`).join('') || '<tr><td colspan="6" style="color:var(--ink-soft);">Nenhuma sala neste bloco.</td></tr>'}
+            </tbody>
+          </table>
+        </div>`).join('')}
+    </div>
+  `;
+    }
+    function bindAdminSalas() {
+      document.querySelectorAll('[data-room-status]').forEach(sel => {
+        sel.addEventListener('change', async () => {
+          const room = roomByCode(sel.dataset.roomStatus);
+          const before = room.status;
+          room.status = sel.value;
+          await fetch('/api/rooms/' + room.code + '/status', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: room.status }) }).catch(e => console.error(e));
+          logAudit('Situação da sala alterada', room.code, `${before} → ${room.status}`);
+        });
+      });
+      document.getElementById('newBlockBtn')?.addEventListener('click', () => openBlockModal());
+      document.getElementById('newRoomBtn')?.addEventListener('click', () => openRoomModal());
+    }
+    function openBlockModal() {
+      document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" id="modalBg"><div class="modal">
+      <h3>Novo bloco</h3>
+      <div class="field"><label>Código *</label><input id="nb-code" placeholder="Ex.: BLC" maxlength="6"></div>
+      <div class="field"><label>Nome *</label><input id="nb-name" placeholder="Ex.: Bloco C"></div>
+      <div class="field"><label>Localização</label><input id="nb-loc"></div>
+      <div id="nbFeedback"></div>
+      <div style="display:flex;gap:10px;margin-top:16px;justify-content:center;"><button class="btn btn-primary btn-sm" id="nbSave">Criar bloco</button><button class="btn-ghost" id="closeModal">Cancelar</button></div>
+    </div></div>`;
+      document.getElementById('closeModal').addEventListener('click', closeModal);
+      document.getElementById('modalBg').addEventListener('click', (e) => { if (e.target.id === 'modalBg') closeModal(); });
+      document.getElementById('nbSave').addEventListener('click', async () => {
+        const code = document.getElementById('nb-code').value.trim().toUpperCase();
+        const name = document.getElementById('nb-name').value.trim();
+        const loc = document.getElementById('nb-loc').value.trim();
+        if (!code || !name) { document.getElementById('nbFeedback').innerHTML = '<div class="banner banner-error">Código e nome são obrigatórios.</div>'; return; }
+        if (blockByCode(code)) { document.getElementById('nbFeedback').innerHTML = '<div class="banner banner-error">Já existe um bloco com este código.</div>'; return; }
+        const newBlock = { code, name, location: loc, status: 'Ativa', responsible: 'PROGRAD' };
+        DB.blocks.push(newBlock);
+        await fetch('/api/blocks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newBlock) }).catch(e => console.error(e));
+        logAudit('Bloco cadastrado', code, name);
+        closeModal(); renderMain();
+      });
+    }
+    function openRoomModal() {
+      document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-bg" id="modalBg"><div class="modal">
+      <h3>Nova sala</h3>
+      <div class="field"><label>Bloco *</label><select id="nr-block">${DB.blocks.map(b => `<option value="${b.code}">${escapeHtml(b.name)}</option>`).join('')}</select></div>
+      <div class="field"><label>Código da sala *</label><input id="nr-code" placeholder="Ex.: BLA-103"></div>
+      <div class="field"><label>Nome *</label><input id="nr-name" placeholder="Ex.: Sala 103"></div>
+      <div class="grid cols-2">
+        <div class="field"><label>Capacidade *</label><input type="number" id="nr-cap" min="1"></div>
+        <div class="field"><label>Andar</label><input id="nr-floor"></div>
+      </div>
+      <div class="field"><label>Recursos (separados por vírgula)</label><input id="nr-res" placeholder="Projetor, Ar-condicionado"></div>
+      <label class="check-row"><input type="checkbox" id="nr-acc"> Sala acessível</label>
+      <div id="nrFeedback"></div>
+      <div style="display:flex;gap:10px;margin-top:16px;justify-content:center;"><button class="btn btn-primary btn-sm" id="nrSave">Criar sala</button><button class="btn-ghost" id="closeModal">Cancelar</button></div>
+    </div></div>`;
+      document.getElementById('closeModal').addEventListener('click', closeModal);
+      document.getElementById('modalBg').addEventListener('click', (e) => { if (e.target.id === 'modalBg') closeModal(); });
+      document.getElementById('nrSave').addEventListener('click', async () => {
+        const blockCode = document.getElementById('nr-block').value;
+        const code = document.getElementById('nr-code').value.trim().toUpperCase();
+        const name = document.getElementById('nr-name').value.trim();
+        const cap = parseInt(document.getElementById('nr-cap').value, 10);
+        const floor = document.getElementById('nr-floor').value.trim();
+        const res = document.getElementById('nr-res').value.split(',').map(s => s.trim()).filter(Boolean);
+        const acc = document.getElementById('nr-acc').checked;
+        if (!code || !name || !cap) { document.getElementById('nrFeedback').innerHTML = '<div class="banner banner-error">Preencha código, nome e capacidade.</div>'; return; }
+        if (roomByCode(code)) { document.getElementById('nrFeedback').innerHTML = '<div class="banner banner-error">Já existe uma sala com este código.</div>'; return; }
+        const newRoom = { code, blockCode, name, capacity: cap, floor, location: '', resources: res, accessible: acc, startHour: '07:00', endHour: '22:00', status: 'Ativa', blocks: [] };
+        DB.rooms.push(newRoom);
+        await fetch('/api/rooms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newRoom) }).catch(e => console.error(e));
+        logAudit('Sala cadastrada', code, name);
+        closeModal(); renderMain();
+      });
+    }
+
+    function adminBloqueios() {
+      const allBlocks = [];
+      DB.rooms.forEach(r => (r.blocks || []).forEach(b => allBlocks.push({ ...b, roomCode: r.code, roomName: r.name })));
+      allBlocks.sort((a, b) => b.date.localeCompare(a.date));
+      return `
+    <h3 style="font-family:var(--serif);color:var(--navy);">Bloquear sala ou período</h3>
+    <p style="color:var(--ink-soft);font-size:14px;">Use para obras, manutenção, feriados ou eventos institucionais (RF-20).</p>
+    <div class="card" style="max-width:600px;">
+      <form id="blockForm">
+        <div class="field"><label>Sala *</label>
+          <select id="bl-room">${DB.rooms.map(r => `<option value="${r.code}">${escapeHtml(blockByCode(r.blockCode).name)} — ${escapeHtml(r.name)}</option>`).join('')}</select>
+        </div>
+        <div class="grid cols-3">
+          <div class="field"><label>Data *</label><input type="date" id="bl-date" required></div>
+          <div class="field"><label>Início *</label><input type="time" id="bl-start" required></div>
+          <div class="field"><label>Término *</label><input type="time" id="bl-end" required></div>
+        </div>
+        <div class="field"><label>Motivo *</label><input id="bl-reason" required placeholder="Ex.: Manutenção elétrica programada"></div>
+        <div id="blFeedback"></div>
+        <div style="text-align:center;margin-top:10px;"><button class="btn btn-primary btn-sm" type="submit">Aplicar bloqueio</button></div>
+      </form>
+    </div>
+    <h3 style="font-family:var(--serif);color:var(--navy);margin-top:26px;">Bloqueios registrados</h3>
+    ${allBlocks.length ? `<table><thead><tr><th>Sala</th><th>Data / horário</th><th>Motivo</th></tr></thead><tbody>
+      ${allBlocks.map(b => `<tr><td>${escapeHtml(b.roomName)}</td><td>${fmtDate(b.date)} · ${b.start}–${b.end}</td><td>${escapeHtml(b.reason)}</td></tr>`).join('')}
+    </tbody></table>` : '<p style="color:var(--ink-soft);font-size:14px;">Nenhum bloqueio registrado.</p>'}
+  `;
+    }
+    function bindAdminBloqueios() {
+      document.getElementById('blockForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const roomCode = document.getElementById('bl-room').value;
+        const date = document.getElementById('bl-date').value;
+        const start = document.getElementById('bl-start').value;
+        const end = document.getElementById('bl-end').value;
+        const reason = document.getElementById('bl-reason').value.trim();
+        const fb = document.getElementById('blFeedback');
+        if (end <= start) { fb.innerHTML = '<div class="banner banner-error">Horário de término deve ser após o início.</div>'; return; }
+        const room = roomByCode(roomCode);
+        const blockObj = { roomCode, date, start, end, reason, author: ADMIN_USER };
+        room.blocks = room.blocks || [];
+        room.blocks.push(blockObj);
+        await fetch('/api/rooms/blocks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(blockObj) }).catch(e => console.error(e));
+        logAudit('Bloqueio de sala', room.code, `${fmtDate(date)} ${start}-${end} — ${reason}`);
+        adminTab = 'bloqueios'; renderMain();
+      });
+    }
+
+    function adminRelatorio() {
+      const from = CTX.repFrom || addDays(todayStr(), -30);
+      const to = CTX.repTo || todayStr();
+      const rows = DB.rooms.map(room => {
+        const relevant = REQUESTS.filter(r => r.roomCode === room.code && r.date >= from && r.date <= to &&
+          (r.status === STATUS.DEFERIDA));
+        const hours = relevant.reduce((sum, r) => {
+          const h = (new Date('2000-01-01T' + r.endTime) - new Date('2000-01-01T' + r.startTime)) / 3600000;
+          return sum + h;
+        }, 0);
+        return { block: blockByCode(room.blockCode).name, room: room.name, code: room.code, count: relevant.length, hours };
+      });
+      return `
+    <h3 style="font-family:var(--serif);color:var(--navy);">Relatório de ocupação</h3>
+    <div class="toolbar" style="justify-content:center;">
+      <div class="field"><label>De</label><input type="date" id="rep-from" value="${from}"></div>
+      <div class="field"><label>Até</label><input type="date" id="rep-to" value="${to}"></div>
+      <button class="btn btn-outline btn-sm" id="repApply">Aplicar</button>
+      <button class="btn btn-gold btn-sm" id="repExport">Exportar CSV</button>
+    </div>
+    <table>
+      <thead><tr><th>Bloco</th><th>Sala</th><th>Reservas deferidas</th><th>Horas ocupadas</th></tr></thead>
+      <tbody>
+        ${rows.map(r => `<tr><td>${escapeHtml(r.block)}</td><td>${escapeHtml(r.room)}</td><td>${r.count}</td><td>${r.hours.toFixed(1)}h</td></tr>`).join('')}
+      </tbody>
+    </table>
+  `;
+    }
+    function bindAdminRelatorio() {
+      document.getElementById('repApply')?.addEventListener('click', () => {
+        CTX.repFrom = document.getElementById('rep-from').value;
+        CTX.repTo = document.getElementById('rep-to').value;
+        renderMain();
+      });
+      document.getElementById('repExport')?.addEventListener('click', () => {
+        const from = document.getElementById('rep-from').value;
+        const to = document.getElementById('rep-to').value;
+        const rows = [['Bloco', 'Sala', 'Código', 'Reservas deferidas', 'Horas ocupadas']];
+        DB.rooms.forEach(room => {
+          const relevant = REQUESTS.filter(r => r.roomCode === room.code && r.date >= from && r.date <= to && r.status === STATUS.DEFERIDA);
+          const hours = relevant.reduce((sum, r) => {
+            const h = (new Date('2000-01-01T' + r.endTime) - new Date('2000-01-01T' + r.startTime)) / 3600000;
+            return sum + h;
+          }, 0);
+          rows.push([blockByCode(room.blockCode).name, room.name, room.code, relevant.length, hours.toFixed(1)]);
+        });
+        const csv = rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(';')).join('\n');
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `relatorio-ocupacao_${from}_a_${to}.csv`;
+        link.click();
+        logAudit('Relatório exportado (CSV)', 'ocupação', `${from} a ${to}`);
+      });
+    }
+
+    function adminAuditoria() {
+      return `
+    <h3 style="font-family:var(--serif);color:var(--navy);">Trilha de auditoria</h3>
+    <p style="color:var(--ink-soft);font-size:14px;">Registro cronológico e imutável das operações administrativas (RF-25).</p>
+    <table>
+      <thead><tr><th>Data/hora</th><th>Usuário</th><th>Ação</th><th>Entidade</th><th>Detalhe</th></tr></thead>
+      <tbody>
+        ${AUDIT.slice(0, 300).map(a => `<tr><td class="mono">${fmtDateTime(a.ts)}</td><td>${escapeHtml(a.user)}</td><td>${escapeHtml(a.action)}</td><td class="mono">${escapeHtml(a.entity)}</td><td>${escapeHtml(a.detail)}</td></tr>`).join('') || '<tr><td colspan="5" style="color:var(--ink-soft);">Nenhum registro ainda.</td></tr>'}
+      </tbody>
+    </table>
+  `;
+    }
+
+    function bindAdmin() {
+      if (!ADMIN_USER) { bindAdminLogin(); return; }
+      document.getElementById('logoutBtn')?.addEventListener('click', () => { ADMIN_USER = null; adminTab = 'fila'; goTo('admin'); });
+      document.querySelectorAll('[data-atab]').forEach(b => {
+        b.addEventListener('click', () => { adminTab = b.dataset.atab; CTX = {}; renderMain(); });
+      });
+      if (adminTab === 'fila') bindAdminFila();
+      if (adminTab === 'salas') bindAdminSalas();
+      if (adminTab === 'bloqueios') bindAdminBloqueios();
+      if (adminTab === 'relatorio') bindAdminRelatorio();
+    }
+
+    /* ============================================================
+       MAIN RENDER
+       ============================================================ */
+    function renderMain() {
+      const app = document.getElementById('app');
+      if (VIEW === 'home') app.innerHTML = viewHome();
+      else if (VIEW === 'browse') app.innerHTML = viewBrowse();
+      else if (VIEW === 'track') app.innerHTML = viewTrack();
+      else if (VIEW === 'admin') app.innerHTML = viewAdmin();
+
+      // bind generic [data-go] buttons inside the page content that just switch view with no ctx
+      app.querySelectorAll('[data-go]').forEach(btn => {
+        const target = btn.dataset.go;
+        if (['home', 'browse', 'track', 'admin'].includes(target)) {
+          btn.addEventListener('click', () => goTo(target));
+        }
+      });
+
+      if (VIEW === 'home') bindRequest();
+      if (VIEW === 'browse') {
+        if (!CTX.blockCode) bindBrowseBlocks();
+        else if (!CTX.roomCode) bindBrowseRooms();
+        else bindBrowseDetail();
+      }
+      if (VIEW === 'track') bindTrack();
+      if (VIEW === 'admin') bindAdmin();
+    }
+
+    /* ============================================================
+       INIT
+       ============================================================ */
+    (async function init() {
+      try {
+        bindHeaderNav();
+        await loadAll();
+        renderMain();
+      } catch (err) {
+        console.error('Falha ao iniciar o SRS/PROGRAD:', err);
+        document.getElementById('app').innerHTML =
+          '<div class="banner banner-error">Não foi possível carregar o sistema. Recarregue a página. Se o problema persistir, veja o console do navegador para detalhes.<br><span class="mono" style="font-size:12px;">' + String(err && err.message || err) + '</span></div>';
+      }
+    })();
+  </script>
+</body>
+
+</html>
